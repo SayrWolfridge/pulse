@@ -99,6 +99,12 @@ class GitMaintenanceResult:
         if self.exchange_status:
             lines.append(f"- vault_exchange: {self.exchange_status}")
             lines.append(f"- needs_attention: {str(self.needs_attention).lower()}")
+        if self.needs_attention:
+            lines.append(
+                "- incident_action_by_sayr: mandatory_read_only_diagnosis_of_processes_connectivity_and_interrupted_operation_result; "
+                "inspect_halt_reason_and_failure_time; do_not_remove_halt_or_retry_without_lisa_authorization; "
+                "HEARTBEAT_OK_is_not_incident_resolution; close_only_on_verified_recovery_or_explicit_lisa_decision"
+            )
         if self.committed_files:
             lines.append("- committed_files:")
             lines.extend(f"  - {path}" for path in self.committed_files)

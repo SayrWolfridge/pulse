@@ -8,6 +8,7 @@ import subprocess
 import threading
 import time
 from concurrent.futures import Future
+from datetime import datetime, timezone
 from pathlib import Path
 
 logger = logging.getLogger("pulse")
@@ -49,6 +50,34 @@ def _alert_for_result(phase, payload):
     if status not in {"blocked", "error"}:
         return None
     reason = str(payload.get("reason", ""))
+    halt = {}
+    if "vault-sync.halt" in reason:
+        try:
+            with (Path(REPO) / ".git" / "vault-sync.halt").open(encoding="utf-8") as stream:
+                value = json.loads(stream.read(4096))
+            if isinstance(value, dict):
+                halt = value
+        except (OSError, ValueError):
+            pass
+    failure_reason = str(halt.get("reason", reason))
+    failure_at = halt.get("at")
+    failure_time = "не установлено; выясни при read-only диагностике"
+    if type(failure_at) in (int, float) and math.isfinite(failure_at):
+        try:
+            failure_time = datetime.fromtimestamp(failure_at, timezone.utc).isoformat()
+        except (OverflowError, OSError, ValueError):
+            pass
+    # Do not interpolate arbitrary helper/marker text: it may contain paths,
+    # transport credentials or instructions. Only report known safe causes.
+    cause = "причина требует read-only проверки"
+    if "timeout" in failure_reason.lower() or "timed out" in failure_reason.lower():
+        cause = "таймаут Git-операции; её результат не подтверждён"
+        for operation in ("fetch", "push", "pull"):
+            if f"git {operation}" in failure_reason.lower():
+                cause = f"git {operation} завершился по таймауту; результат не подтверждён"
+                break
+    elif "vault-sync.halt" in reason:
+        cause = "обмен остановлен маркером vault-sync.halt; исходный сбой требует проверки"
     if "incoming paths overlap unfinished work" in reason:
         action = "получить входящие коммиты"
         preservation = "входящие коммиты и локальные незавершённые правки сохранены; рабочие файлы не менялись"
@@ -85,6 +114,8 @@ def _alert_for_result(phase, payload):
         "ahead": payload.get("ahead"),
         "behind": payload.get("behind"),
     }
+    if halt:
+        identity["halt_at"] = failure_at
     alert_id = hashlib.sha256(
         json.dumps(identity, sort_keys=True, ensure_ascii=False).encode("utf-8")
     ).hexdigest()
@@ -93,7 +124,10 @@ def _alert_for_result(phase, payload):
         "Это рабочий вход для постоянной сессии «Настройки», а не текст для механического пересказа.",
         f"Не удалось {action}.",
         f"По фактам: {preservation}.",
-        "Сначала свяжи результат с текущим контекстом этой сессии и проведи безопасную read-only диагностику, если она нужна.",
+        f"Причина остановки: {cause}. Время исходного сбоя (UTC): {failure_time}.",
+        "Сначала свяжи результат с текущим контекстом этой сессии и проведи безопасную read-only диагностику: проверь оставшиеся Git/transport-процессы, связь и фактический результат прерванной операции.",
+        "Не снимай halt и не повторяй операцию до выяснения результата и отдельного разрешения Лисы.",
+        "HEARTBEAT_OK не закрывает аварию. Закрывай её только после подтверждённого восстановления либо явного решения Лисы; укажи доказательство или оставшееся препятствие.",
         "Если Лиса уже разрешила подходящее продолжение в этой сессии — закончи его штатным способом и сообщи итог.",
         f"Если действительно нужен выбор Лисы, задай один точный вопрос: {decision}?",
         "Не ограничивайся фразой «не получилось». Не показывай тексты заметок, секреты, пути файлов или сырой diff и не придумывай разрешение на Git-мутации.",

@@ -253,6 +253,37 @@ class VaultSyncContract(unittest.TestCase):
                 self.assertEqual(sync.finish_after_commit(sync.REPO), (1, "OSError"))
         self.assertEqual(alerts, [])
 
+    def test_halt_alert_reports_original_failure_without_mutating_marker(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            marker = Path(tmp) / ".git" / "vault-sync.halt"
+            marker.parent.mkdir()
+            content = json.dumps({"reason": "git fetch timed out; inspect before retry", "at": 1700000000})
+            marker.write_text(content)
+            payload = {"status": "blocked", "reason": "active Git/work operation: vault-sync.halt"}
+            with patch.object(sync, "REPO", tmp):
+                alert = sync._alert_for_result("daily", payload)
+                repeated = sync._alert_for_result("daily", dict(payload, checked_at="later"))
+            message = alert["message"]
+            self.assertIn("git fetch", message)
+            self.assertIn("2023-11-14T22:13:20+00:00", message)
+            self.assertIn("Git/transport-процессы", message)
+            self.assertIn("HEARTBEAT_OK не закрывает аварию", message)
+            self.assertIn("явного решения Лисы", message)
+            self.assertEqual(marker.read_text(), content)
+            self.assertEqual(alert["id"], repeated["id"])
+
+    def test_attention_result_requires_incident_diagnosis_even_with_authorized_files(self):
+        result = git.GitMaintenanceResult(
+            outcome="committed_partial", repo_name="fixture", repo_path="/tmp/fixture",
+            resolves_drive=False, before_head=None, commit_hash=None, committed_files=[],
+            remaining_files=["note.md"], summary="fixture", exchange_status="blocked",
+            needs_attention=True, authorized_review_files=["note.md"],
+        )
+        message = result.as_message()
+        self.assertIn("mandatory_read_only_diagnosis", message)
+        self.assertIn("inspect_halt_reason_and_failure_time", message)
+        self.assertIn("HEARTBEAT_OK_is_not_incident_resolution", message)
+
     def test_finish_has_one_notification_owner_and_daily_alert_uses_brain_contract(self):
         alert = sync._alert_for_result(
             "daily",
