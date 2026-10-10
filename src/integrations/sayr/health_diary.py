@@ -222,11 +222,15 @@ class SayrHealthDiaryIntegration(_DefaultIntegration):
                 result = GitMaintenanceResult.from_dict(result_data)
                 return "\n".join([
                     f"{config.openclaw.message_prefix} Deterministic Git maintenance has already finished.",
-                    "This is a work item for the persistent Settings conversation, not a relay notice.",
-                    "Use the current conversation context and read-only tools when needed to interpret the result.",
-                    "If Lisa already authorized the safe continuation in this conversation, finish it and report the outcome.",
-                    "Otherwise ask one precise question only after identifying the real decision; never merely repeat that automation failed.",
-                    "Do not expose note contents, secrets, or raw diffs. Do not invent authority for Git mutations.",
+                    "Sayr owns a bounded investigation and verified completion of this work item; this is not a failure relay.",
+                    "Immediately perform the necessary bounded read-only diagnosis: verify the actual repo, remote, destination, local and remote state, remaining changes, failure cause, relevant history, and path overlaps.",
+                    "A lack of mutation authorization does not block read-only investigation. Do not assume a private vault remote is GitHub.",
+                    "The deterministic allowlist is only this executor's limit, not proof that every excluded file needs a new user decision; give every remaining file Sayr's semantic review first.",
+                    "Use current conversation context and standing permissions to determine authority, finish already-authorized safe work, verify evidence, and report the result. Do not ask again for permission already given, and do not infer blanket Git mutation, merge, push, delete, or restart authority.",
+                    "If another actor or automation already recovered, verify live evidence, close the stale incident, and do not replay the action or claim to have performed it. needs_attention may mean pending drafts, not failed sync.",
+                    "No permission, a failure relay, or ahead/behind counts alone are not a finished analysis; do not declare an unresolved incident resolved by HEARTBEAT_OK.",
+                    "Only if diagnosis shows a genuine action/content decision outside existing authority, ask one precise question naming the exact action, destination, and preserved work. In an unattended run, complete permitted diagnosis and report the concrete blocker; lack of clarification is not new approval.",
+                    "Do not expose note contents, secrets, or raw diffs, and do not invent authority.",
                     "",
                     result.as_message(),
                 ])

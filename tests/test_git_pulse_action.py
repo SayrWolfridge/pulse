@@ -173,8 +173,8 @@ def test_executor_leaves_obsidian_authorized_review_files_for_sayr(tmp_path):
     ]
     message = result.as_message()
     assert "authorized_files_for_sayr_review:" in message
-    assert "inspect_authorized_files_semantically" in message
-    assert "remaining_files_requiring_lisa_decision:" not in message
+    assert "inspect_all_remaining_files_semantically_before_treating_any_as_a_user_decision" in message
+    assert "remaining_files_for_sayr_review:" not in message
 
 
 def test_executor_omits_lisa_decision_section_for_only_authorized_obsidian_files(tmp_path):
@@ -189,7 +189,23 @@ def test_executor_omits_lisa_decision_section_for_only_authorized_obsidian_files
     assert result.remaining_files == ["health_diary/2026-09-20.md"]
     message = result.as_message()
     assert "authorized_files_for_sayr_review:" in message
-    assert "remaining_files_requiring_lisa_decision:" not in message
+    assert "remaining_files_for_sayr_review:" not in message
+    assert "perform_bounded_read_only_diagnosis_now" in message
+
+
+def test_result_message_distinguishes_allowlist_limit_from_remaining_review(tmp_path):
+    repo = _repo(tmp_path)
+    (repo / "health_diary").mkdir()
+    (repo / "health_diary" / "note.md").write_text("private\n", encoding="utf-8")
+    (repo / "unknown.bin").write_bytes(b"unknown")
+
+    result = execute_git_maintenance(_decision(str(repo), "obsidian"), receipt_dir=tmp_path / "receipts")
+
+    assert result is not None
+    message = result.as_message()
+    assert "authorized_files_for_sayr_review:" in message
+    assert "remaining_files_for_sayr_review:" in message
+    assert "inspect_all_remaining_files_semantically_before_treating_any_as_a_user_decision" in message
 
 
 def test_executor_deletes_only_empty_memory_files_and_resolves_clean_repo(tmp_path):
@@ -347,7 +363,13 @@ def test_sayr_receives_result_only_after_deterministic_execution(tmp_path, monke
     assert "deterministic_no_model" in message
     assert "GIT ACTION" not in message
     assert "analyze_in_settings_context" in message
-    assert "never merely repeat that automation failed" in message
+    assert "bounded read-only diagnosis" in message
+    assert "actual repo, remote, destination" in message
+    assert "current conversation context and standing permissions" in message
+    assert "If another actor or automation already recovered" in message
+    assert "No permission, a failure relay, or ahead/behind counts alone" in message
+    assert "never merely repeat" not in message
+    assert "exact action, destination, and preserved work" in message
     assert decision.top_drive.source_data["git_maintenance_result"]["outcome"] == "committed"
 
 

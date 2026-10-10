@@ -115,19 +115,23 @@ class GitMaintenanceResult:
             lines.append("- authorized_files_for_sayr_review:")
             lines.extend(f"  - {path}" for path in authorized_review_files)
         if lisa_decision_files:
-            lines.append("- remaining_files_requiring_lisa_decision:")
+            lines.append("- remaining_files_for_sayr_review:")
             lines.extend(f"  - {path}" for path in lisa_decision_files)
         if authorized_review_files:
             lines.append(
-                "- required_action_by_sayr: inspect_authorized_files_semantically; "
-                "fix_only_evident_technical_inconsistencies; commit_reviewed_files; "
-                "sync_private_vault; ask_lisa_only_if_a_genuine_content_decision_is_ambiguous"
+                "- required_action_by_sayr: analyze_in_settings_context; perform_bounded_read_only_diagnosis_now "
+                "(repo_remote_destination_local_remote_state_failure_cause_history_path_overlaps); "
+                "inspect_all_remaining_files_semantically_before_treating_any_as_a_user_decision; "
+                "finish_only_already_authorized_safe_work; verify_live_evidence; "
+                "fix_only_evident_technical_inconsistencies; commit_reviewed_files; sync_private_vault; "
+                "ask_requester_only_for_a_genuine_action_or_content_decision_naming_exact_action_destination_and_preserved_work"
             )
         else:
             lines.append(
-                "- required_action_by_sayr: analyze_in_settings_context; "
-                "use_read_only_tools_if_needed; continue_only_work_already_authorized; "
-                "ask_lisa_only_for_a_real_decision"
+                "- required_action_by_sayr: analyze_in_settings_context; perform_bounded_read_only_diagnosis_now "
+                "(repo_remote_destination_local_remote_state_remaining_changes_failure_cause_history_path_overlaps); "
+                "continue_only_work_already_authorized; verify_live_evidence; "
+                "ask_requester_only_for_a_genuine_action_or_content_decision_naming_exact_action_destination_and_preserved_work"
             )
         return "\n".join(lines)
 
