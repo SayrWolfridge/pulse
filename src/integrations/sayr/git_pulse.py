@@ -102,7 +102,7 @@ class GitMaintenanceResult:
         if self.needs_attention:
             lines.append(
                 "- incident_action_by_sayr: mandatory_read_only_diagnosis_of_processes_connectivity_and_interrupted_operation_result; "
-                "inspect_halt_reason_and_failure_time; do_not_remove_halt_or_retry_without_lisa_authorization; "
+                "inspect_halt_reason_and_failure_time; authorization_is_limited_to_its_explicitly_verified_scope_and_destination_and_does_not_override_protective_halts_or_uncertainty_or_grant_blanket_git_mutation_authority; "
                 "HEARTBEAT_OK_is_not_incident_resolution; close_only_on_verified_recovery_or_explicit_lisa_decision"
             )
         if self.committed_files:
@@ -122,7 +122,7 @@ class GitMaintenanceResult:
                 "- required_action_by_sayr: analyze_in_settings_context; perform_bounded_read_only_diagnosis_now "
                 "(repo_remote_destination_local_remote_state_failure_cause_history_path_overlaps); "
                 "inspect_all_remaining_files_semantically_before_treating_any_as_a_user_decision; "
-                "finish_only_already_authorized_safe_work; verify_live_evidence; "
+                "authorization_is_limited_to_its_explicitly_verified_scope_and_destination; finish_already_authorized_safe_work_and_send_only_to_the_verified_destination; verify_live_evidence; "
                 "fix_only_evident_technical_inconsistencies; commit_reviewed_files; sync_private_vault; "
                 "ask_requester_only_for_a_genuine_action_or_content_decision_naming_exact_action_destination_and_preserved_work"
             )
@@ -130,9 +130,13 @@ class GitMaintenanceResult:
             lines.append(
                 "- required_action_by_sayr: analyze_in_settings_context; perform_bounded_read_only_diagnosis_now "
                 "(repo_remote_destination_local_remote_state_remaining_changes_failure_cause_history_path_overlaps); "
-                "continue_only_work_already_authorized; verify_live_evidence; "
+                "authorization_is_limited_to_its_explicitly_verified_scope_and_destination; continue_only_work_already_authorized_and_send_only_to_the_verified_destination; verify_live_evidence; "
                 "ask_requester_only_for_a_genuine_action_or_content_decision_naming_exact_action_destination_and_preserved_work"
             )
+        lines.append(
+            "- public_destination_preflight: before_proposing_any_commit_or_push_to_a_publicly_accessible_destination_verify_repository_and_remote_visibility_and_inspect_exact_candidate_changes_for_credentials_secrets_and_personal_private_information; "
+            "if_sensitive_content_is_found_stop_and_ask_whether_to_redact_or_exclude_it_without_echoing_sensitive_values; ask_for_publication_approval_only_after_this_review"
+        )
         return "\n".join(lines)
 
 

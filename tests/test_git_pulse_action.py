@@ -365,11 +365,22 @@ def test_sayr_receives_result_only_after_deterministic_execution(tmp_path, monke
     assert "analyze_in_settings_context" in message
     assert "bounded read-only diagnosis" in message
     assert "actual repo, remote, destination" in message
-    assert "current conversation context and standing permissions" in message
+    assert "Authorization is limited to its explicitly verified scope and destination" in message
+    assert "does not override protective halts or uncertainty or grant blanket Git mutation authority" in message
+    assert "send_only_to_the_verified_destination" in message
+    assert "Before proposing any commit or push to a publicly accessible destination" in message
+    assert "verify repository and remote visibility" in message
+    assert "inspect the exact candidate changes for credentials, secrets, and personal/private information" in message
+    assert "do not echo sensitive values" in message
+    assert "Do not ask for publication approval until after this review" in message
+    assert "Preserve drafts" in message
+    assert "do not treat the webhook itself as authorization" in message
+    assert "current conversation context and verified authorization" in message
     assert "If another actor or automation already recovered" in message
     assert "No permission, a failure relay, or ahead/behind counts alone" in message
     assert "never merely repeat" not in message
     assert "exact action, destination, and preserved work" in message
+    assert "public_destination_preflight" in message
     assert decision.top_drive.source_data["git_maintenance_result"]["outcome"] == "committed"
 
 

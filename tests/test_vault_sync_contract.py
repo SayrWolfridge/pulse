@@ -282,7 +282,11 @@ class VaultSyncContract(unittest.TestCase):
         message = result.as_message()
         self.assertIn("mandatory_read_only_diagnosis", message)
         self.assertIn("inspect_halt_reason_and_failure_time", message)
+        self.assertIn("authorization_is_limited_to_its_explicitly_verified_scope_and_destination", message)
+        self.assertIn("does_not_override_protective_halts_or_uncertainty_or_grant_blanket_git_mutation_authority", message)
         self.assertIn("HEARTBEAT_OK_is_not_incident_resolution", message)
+        self.assertIn("public_destination_preflight", message)
+        self.assertIn("if_sensitive_content_is_found_stop_and_ask_whether_to_redact_or_exclude_it_without_echoing_sensitive_values", message)
 
     def test_finish_has_one_notification_owner_and_daily_alert_uses_brain_contract(self):
         alert = sync._alert_for_result(
