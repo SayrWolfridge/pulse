@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import time
 from dataclasses import asdict, dataclass, field, replace
@@ -248,6 +249,23 @@ def analyze_git_drive(decision: Any) -> GitPulseAction | None:
     )
 
 
+def _is_workspace_generated_text(text: str) -> bool:
+    roles = set(re.findall(
+        r"(?mi)^\s*(?:>\s*)?(?:[-*]\s*)?(?:\*\*)?"
+        r"(user|assistant|ai|пользователь|ассистент)(?:\*\*)?\s*:", text.casefold(),
+    ))
+    if roles & {"user", "пользователь"} and roles & {"assistant", "ai", "ассистент"}:
+        return True
+    metadata = bool(re.search(r"(?mi)^\s*(?:[-*]\s*)?\*\*Session (?:Key|ID)\*\*\s*:", text))
+    if metadata:
+        if "## Conversation Summary" in text:
+            return True
+        body = re.sub(r"(?m)^#.*$|^\s*(?:[-*]\s*)?\*\*Session [^\n]*$", "", text)
+        if not body.strip():
+            return True
+    return bool(re.match(r"^# (?:Light Sleep|Deep Sleep|REM Sleep|Dreaming day notes|Promotion Run)", text.lstrip("\ufeff")))
+
+
 def _is_safe_addition(repo_name: str | None, repo_path: Path, relative_path: str) -> bool:
     posix = PurePosixPath(relative_path.replace("\\", "/"))
     if posix.is_absolute() or ".." in posix.parts or posix.suffix.lower() != ".md":
@@ -259,7 +277,7 @@ def _is_safe_addition(repo_name: str | None, repo_path: Path, relative_path: str
     elif repo_name == "workspace":
         allowed = (
             posix.parent == PurePosixPath("memory")
-            or PurePosixPath("memory/dreaming") in posix.parents
+            or posix == PurePosixPath("memory/dreaming/BOOTSTRAP.md")
             or PurePosixPath("semantic-garden/sayr-thoughts") in posix.parents
         )
         if not allowed:
@@ -278,11 +296,14 @@ def _is_safe_addition(repo_name: str | None, repo_path: Path, relative_path: str
             or stat.st_size > MAX_NOTE_BYTES
         ):
             return False
-        # Read only the binary probe, never the full note. Trailing whitespace
-        # is intentionally preserved: in Markdown two trailing spaces can be
-        # meaningful and must not create a question or a silent rewrite.
-        with full_path.open("rb") as stream:
-            return b"\0" not in stream.read(8192)
+        # Workspace additions must be source notes. Inspect the bounded file
+        # without rewriting it, including exports embedded after a long preface.
+        data = full_path.read_bytes()
+        if b"\0" in data[:8192]:
+            return False
+        if repo_name == "workspace":
+            return not _is_workspace_generated_text(data.decode("utf-8", errors="replace"))
+        return True
     except OSError:
         return False
 

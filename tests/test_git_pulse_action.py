@@ -427,3 +427,40 @@ def test_terminal_git_receipt_resolves_drive_even_if_delivery_fails(tmp_path):
 
     daemon.drives.on_trigger_success.assert_called_once_with(decision)
     daemon.drives.on_trigger_failure.assert_not_called()
+
+
+def test_executor_excludes_generated_workspace_files_and_preserves_local_bytes(tmp_path):
+    repo = _repo(tmp_path)
+    files = {
+        "memory/source.md": "# Memory\nA personal observation.  \n",
+        "memory/dreaming/BOOTSTRAP.md": "# Bootstrap\nPersonal dreaming rules.\n",
+        "memory/dreaming/new-report.md": "# A fresh report\nGenerated processing output.\n",
+        "memory/day-notes/new.md": "# Daily assembly\nAssembled text.\n",
+        "memory/.dreams/new.md": "# Session corpus\nMigrated index.\n",
+        "memory/chat.md": "# Export\n" + "preface\n" * 1200 + "user: hi\nassistant: hello\n",
+        "memory/empty-export.md": "# Session\n- **Session Key**: example\n- **Session ID**: 123\n",
+        "memory/process.md": "# Deep Sleep 2026-12-06\nReport body\n",
+        "semantic-garden/sayr-thoughts/chat.md": "# Conversation\n**пользователь**: привет\n**ассистент**: привет\n",
+        "semantic-garden/sayr-thoughts/note.md": "# Note\nExample said: ‘keep this thought’.\n",
+    }
+    for relative, content in files.items():
+        path = repo / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+    before = {relative: (repo / relative).read_bytes() for relative in files}
+    result = execute_git_maintenance(_decision(str(repo)), receipt_dir=tmp_path / "receipts")
+    assert result is not None
+    assert set(result.committed_files) == {
+        "memory/source.md", "memory/dreaming/BOOTSTRAP.md", "semantic-garden/sayr-thoughts/note.md",
+    }
+    tracked = set(_git(repo, "ls-files").stdout.splitlines())
+    assert tracked == {"tracked.txt", *result.committed_files}
+    assert {relative: (repo / relative).read_bytes() for relative in files} == before
+
+
+def test_obsidian_dialogue_note_keeps_existing_policy(tmp_path):
+    repo = _repo(tmp_path)
+    (repo / "dialogue.md").write_text("user: hi\nassistant: hello\n", encoding="utf-8")
+    result = execute_git_maintenance(_decision(str(repo), "obsidian"), receipt_dir=tmp_path / "receipts")
+    assert result is not None
+    assert result.committed_files == ["dialogue.md"]
