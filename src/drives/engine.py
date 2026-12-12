@@ -22,6 +22,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, time as datetime_time, timedelta
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+from zoneinfo import ZoneInfo
 
 from pulse.src import thalamus
 from pulse.src.conversation_lifecycle import (
@@ -1417,7 +1418,7 @@ class DriveEngine:
         return False
 
     def _refresh_health_state_bridge(self, workspace_root: Path) -> bool:
-        """Refresh pulse/self/health-state.json from today's diary before scoring.
+        """Refresh pulse/self/health-state.json from the active diary before scoring.
 
         The diary can be edited directly as plain Markdown, bypassing the
         health-diary update script.  Refresh here so Pulse does not score health
@@ -1445,28 +1446,42 @@ class DriveEngine:
             logger.warning("Health-state bridge refresh failed: %s", exc)
             return False
 
-    def _signal_health_state_bridge_failure(self):
+    def _signal_health_state_failure(self, rule_id: str, message: str, *, notify: bool = True):
         if "health" not in self.drives:
             self.drives["health"] = Drive(name="health", category="health", weight=0.7)
         drive = self.drives["health"]
+        drive.source_data["message"] = message
+        drive.source_data["rule_id"] = rule_id
+        if not notify:
+            return
         drive.spike(0.5, self.config.drives.max_pressure)
-        drive.source_data["message"] = (
-            "health-state refresh failed. Нужно починить bridge и посмотреть "
-            "сегодняшний текстовый дневник: /home/lisa/Obsidian/health_diary/YYYY-MM-DD.md"
-        )
-        drive.source_data["rule_id"] = "health_state_bridge_failed"
         try:
             thalamus.append({
                 "source": "health_state",
-                "type": "health_state_bridge_failed",
+                "type": rule_id,
                 "salience": 0.5,
                 "data": {
                     "drive": "health",
-                    "message": drive.source_data["message"],
+                    "message": message,
                 },
             })
         except Exception as exc:
-            logger.debug("Health-state bridge failure thalamus append failed: %s", exc)
+            logger.debug("Health-state failure thalamus append failed: %s", exc)
+
+    def _signal_health_state_bridge_failure(self):
+        self._signal_health_state_failure(
+            "health_state_bridge_failed",
+            "health-state refresh failed. Нужно починить bridge и посмотреть "
+            "сегодняшний текстовый дневник: ~/Obsidian/health_diary/YYYY-MM-DD.md",
+        )
+
+    def _signal_health_state_date_failure(self, *, notify: bool = True):
+        self._signal_health_state_failure(
+            "health_state_date_invalid",
+            "health-state active date invalid. Нужно проверить вывод bridge "
+            "и активный день дневника: health_diary/YYYY-MM-DD.md",
+            notify=notify,
+        )
 
     def _health_food_hold_active(self, workspace_root: Path, *, now: datetime) -> bool:
         """Apply a Lisa-confirmed food deferral once and keep it active for its exact window."""
@@ -1553,7 +1568,38 @@ class DriveEngine:
                 drive.source_data.pop("message", None)
                 drive.source_data.pop("rule_id", None)
 
+        day_status = state_data.get("day_status")
+        if day_status in ("waiting_for_wake", "wake_unknown"):
+            return
+        if day_status == "started" and not state_data.get("daily_note_exists"):
+            return
+
         now = datetime.now().astimezone()
+        fired_state = {}
+        if fired_path.exists():
+            try:
+                saved_rules = json.loads(fired_path.read_text(encoding="utf-8"))
+                if isinstance(saved_rules, dict):
+                    fired_state = saved_rules
+            except (OSError, ValueError):
+                pass
+
+        date_failure_active = fired_state.get("_date_invalid") == "health_state_date_invalid_v1"
+        active_day = None
+        if day_status == "started":
+            active_day_value = state_data.get("date")
+            try:
+                active_day = datetime.strptime(active_day_value, "%Y-%m-%d").date()
+                if active_day.isoformat() != active_day_value or active_day > now.astimezone(ZoneInfo("Europe/Moscow")).date():
+                    raise ValueError("active day outside producer date contract")
+            except (TypeError, ValueError):
+                self._signal_health_state_date_failure(notify=not date_failure_active)
+                if not date_failure_active:
+                    fired_state["_date_invalid"] = "health_state_date_invalid_v1"
+                    fired_path.parent.mkdir(parents=True, exist_ok=True)
+                    fired_path.write_text(json.dumps(fired_state, ensure_ascii=False, indent=2), encoding="utf-8")
+                return
+
         food_hold_active = self._health_food_hold_active(workspace_root, now=now)
         state_data["food_context_hold_active"] = food_hold_active
         # Workspace health rules are read live by the running daemon. This
@@ -1561,18 +1607,15 @@ class DriveEngine:
         # containing the matching owner code has actually been restarted.
         state_data["iron_rich_rule_contract_v1"] = True
 
-        today = now.strftime("%Y-%m-%d")
-        fired_state = {}
-        if fired_path.exists():
-            try:
-                fired_state = json.loads(fired_path.read_text())
-            except Exception:
-                fired_state = {}
+        today = active_day.isoformat() if active_day is not None else now.strftime("%Y-%m-%d")
         fired_today = set(fired_state.get(today, []))
         cooldowns = fired_state.get("_cooldowns", {})
         if not isinstance(cooldowns, dict):
             cooldowns = {}
-        changed_fired = False
+        # An unconfirmed wake is an ordinary skip. Rearm after a validated active date.
+        changed_fired = active_day is not None and date_failure_active
+        if changed_fired:
+            fired_state.pop("_date_invalid")
 
         for rule in rules_doc.get("rules", []):
             if not rule.get("id") or not rule.get("effect"):
