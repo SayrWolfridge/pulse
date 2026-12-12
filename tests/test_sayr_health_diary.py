@@ -395,7 +395,7 @@ def test_emotions_write_message_omits_generic_drive_protocol(monkeypatch):
     assert "Top drive: emotions" in message
     assert "EMOTIONAL LANDSCAPE" in message
     assert "- Mode: write_diary_note" in message
-    assert "Visible reply: write only the diary note" in message
+    assert "Visible reply: write only the living note" in message
     assert "Drive-specific protocol:" not in message
     assert "### 4. `drive = emotions`" not in message
     assert "читаeт `emotional-landscape.json`" not in message
