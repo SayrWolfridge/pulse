@@ -311,6 +311,7 @@ def test_emotions_preflight_never_completes_an_old_source(monkeypatch, tmp_path)
     landscape.write_text(
         json.dumps(
             {
+                "primary_topic": "fixture-topic",
                 "source_thought": "semantic-garden/sayr-thoughts/old.md",
                 "reflection_completed": False,
                 "prompt": "Make one semantic step",

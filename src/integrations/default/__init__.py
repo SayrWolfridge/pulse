@@ -11,19 +11,20 @@ import re
 from pulse.src.integrations import Integration
 
 
-CORTEX_PULSE_PATH = Path("/home/lisa/.openclaw/workspace/pulse/CORTEX-pulse.md")
+CORTEX_PULSE_PATH = Path("pulse/CORTEX-pulse.md")
 
 
-def _load_drive_protocol(drive_name: str) -> str | None:
+def _load_drive_protocol(drive_name: str, workspace_root: Path) -> str | None:
     """Load the drive-specific protocol block from Lisa's Pulse cortex."""
     try:
-        text = CORTEX_PULSE_PATH.read_text(encoding="utf-8")
+        text = (workspace_root / CORTEX_PULSE_PATH).read_text(encoding="utf-8")
     except OSError:
         return None
 
     headings = [drive_name]
     if drive_name.endswith("_git"):
-        headings = ["*_git", drive_name]
+        headings = ([drive_name, "*_git"] if drive_name == "workspace_git"
+                    else ["*_git", drive_name])
 
     for heading in headings:
         pattern = re.compile(
@@ -113,7 +114,8 @@ class DefaultIntegration(Integration):
         elif decision.sensor_context:
             parts.append(f"Suggested focus: {decision.sensor_context}")
 
-        drive_protocol = _load_drive_protocol(drive_name) if drive_name else None
+        workspace_root = Path(config.workspace.root).expanduser()
+        drive_protocol = _load_drive_protocol(drive_name, workspace_root) if drive_name else None
         if drive_protocol:
             parts.extend([
                 "",

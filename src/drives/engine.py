@@ -93,8 +93,8 @@ class DriveEngine:
     """Manages all drives and their pressure accumulation."""
 
     EVENING_CULTURE_DRIVE = "evening_culture"
-    EVENING_CULTURE_CURRENT_PATH = Path("/home/lisa/.openclaw/workspace/pulse/self/evening-culture-current.json")
-    EVENING_CULTURE_TOPICS_PATH = Path("/home/lisa/.openclaw/workspace/pulse/self/evening-culture-topics.md")
+    EVENING_CULTURE_CURRENT_PATH = Path("pulse/self/evening-culture-current.json")
+    EVENING_CULTURE_TOPICS_PATH = Path("pulse/self/evening-culture-topics.md")
     EVENING_CULTURE_REMINDER_INTERVAL_SECONDS = 90 * 60
     EVENING_CULTURE_STALE_DISCUSSING_SECONDS = 24 * 60 * 60
     EVENING_CULTURE_TERMINAL_STATUSES = {"completed", "discussed", "done", "closed"}
@@ -127,6 +127,9 @@ class DriveEngine:
     def __init__(self, config: PulseConfig, state: StatePersistence):
         self.config = config
         self.state = state
+        workspace_root = Path(config.workspace.root).expanduser()
+        self.EVENING_CULTURE_CURRENT_PATH = workspace_root / self.EVENING_CULTURE_CURRENT_PATH
+        self.EVENING_CULTURE_TOPICS_PATH = workspace_root / self.EVENING_CULTURE_TOPICS_PATH
         self.drives: Dict[str, Drive] = {}
         self.last_tick_time = time.time()
         self._source_cache: Dict[str, tuple] = {}  # path -> (mtime, data)

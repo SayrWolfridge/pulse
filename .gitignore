@@ -76,3 +76,8 @@ ANIMA_LAUNCH.md
 CLAWHUB_LISTING.md
 NERVOUS-SYSTEM.md
 MagicMock/
+
+# Local editor and migration backups
+*.bak
+*.bak.*
+/src/core/webhook.py.fixed

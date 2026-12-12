@@ -10,6 +10,7 @@ Runs on a separate port, no auth required (read-only, local-only).
 import asyncio
 import json
 import logging
+import os
 import subprocess
 import time
 from pathlib import Path
@@ -261,7 +262,7 @@ class HealthServer:
         if not isinstance(text, str) or not text.strip():
             return web.json_response({"error": "missing outputText"}, status=400)
 
-        workspace = Path("/home/lisa/.openclaw/workspace")
+        workspace = Path(self.daemon.config.workspace.root).expanduser().resolve()
         script = workspace / "scripts/save-emotions-thought.mjs"
         if not script.exists():
             return web.json_response({"error": "save script missing"}, status=500)
@@ -271,6 +272,12 @@ class HealthServer:
                 subprocess.run,
                 ["node", str(script)],
                 cwd=str(workspace),
+                env={
+                    **os.environ,
+                    "OPENCLAW_WORKSPACE": str(workspace),
+                    "PULSE_STATE_DIR": str(Path(self.daemon.config.state.dir).expanduser()),
+                    "PULSE_FEEDBACK_URL": f"http://127.0.0.1:{self.port}/feedback",
+                },
                 input=text.rstrip() + "\n",
                 text=True,
                 capture_output=True,

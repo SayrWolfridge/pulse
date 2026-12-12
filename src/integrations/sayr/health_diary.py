@@ -1,4 +1,6 @@
+import hashlib
 import json
+import os
 import re
 import subprocess
 import time
@@ -13,7 +15,7 @@ from pulse.src.integrations.sayr.git_pulse import (
 )
 
 
-def _run_emotions_update() -> None:
+def _run_emotions_update(workspace: Path | None = None) -> None:
     """Mechanical preflight: rotate/update emotional-landscape before prompting Sayr.
 
     This keeps the model out of protocol bookkeeping. If the previous thought
@@ -21,7 +23,7 @@ def _run_emotions_update() -> None:
     before the webhook message is built.
     """
 
-    workspace = Path("/home/lisa/.openclaw/workspace")
+    workspace = workspace or Path.home() / ".openclaw" / "workspace"
     update_script = workspace / "scripts/update-emotional-landscape.mjs"
     if not update_script.exists():
         return
@@ -33,13 +35,15 @@ def _run_emotions_update() -> None:
             capture_output=True,
             text=True,
             timeout=15,
+            env={**os.environ, "OPENCLAW_WORKSPACE": str(workspace)},
         )
     except Exception:
         return
 
 
-def _latest_emotions_thought_age_hours() -> float | None:
-    thoughts_dir = Path("/home/lisa/.openclaw/workspace/semantic-garden/sayr-thoughts")
+def _latest_emotions_thought_age_hours(workspace: Path | None = None) -> float | None:
+    workspace = workspace or Path.home() / ".openclaw" / "workspace"
+    thoughts_dir = workspace / "semantic-garden/sayr-thoughts"
     if not thoughts_dir.exists():
         return None
 
@@ -634,21 +638,35 @@ class SayrHealthDiaryIntegration(_DefaultIntegration):
 
         return "\n".join(lines)
 
-    def _emotions_preflight(self) -> dict:
+    def _emotions_preflight(self, workspace: Path | None = None) -> dict:
         # Mechanical preflight before Sayr sees the turn:
         # 1) rotate only cycles completed by the saved-result callback;
         # 2) decide whether this turn is allowed to write a diary note.
         # The previous source artifact is input, never proof of a new result.
-        _run_emotions_update()
+        if workspace is None:
+            _run_emotions_update()
+            landscape = self.EMOTIONAL_LANDSCAPE
+        else:
+            _run_emotions_update(workspace)
+            landscape = workspace / "pulse/self/emotional-landscape.json"
 
-        if not self.EMOTIONAL_LANDSCAPE.exists():
-            return {"action": "do_not_write", "reason": "no-emotional-landscape", "data": {}}
         try:
-            data = json.loads(self.EMOTIONAL_LANDSCAPE.read_text())
-        except Exception:
+            raw = landscape.read_bytes()
+        except FileNotFoundError:
+            return {"action": "do_not_write", "reason": "no-emotional-landscape", "data": {}}
+        except OSError:
+            return {"action": "do_not_write", "reason": "unreadable-emotional-landscape", "data": {}}
+        try:
+            data = json.loads(raw)
+        except (ValueError, UnicodeError):
+            data = None
+        if not isinstance(data, dict):
             return {"action": "do_not_write", "reason": "invalid-emotional-landscape", "data": {}}
 
-        last_age_hours = _latest_emotions_thought_age_hours()
+        last_age_hours = (
+            _latest_emotions_thought_age_hours() if workspace is None
+            else _latest_emotions_thought_age_hours(workspace)
+        )
         cooldown_hours = 3.0
         completed = data.get("reflection_completed") is True
         prompt = data.get("prompt")
@@ -664,32 +682,46 @@ class SayrHealthDiaryIntegration(_DefaultIntegration):
         elif last_age_hours is not None and last_age_hours < cooldown_hours:
             action = "do_not_write"
             reason = f"cooldown-active ({last_age_hours:.1f}h < {cooldown_hours:.0f}h)"
-        elif not prompt:
+        elif not isinstance(prompt, str) or not prompt.strip():
             action = "do_not_write"
             reason = "no-clean-prompt"
+        elif not isinstance(data.get("primary_topic"), str) or not data["primary_topic"].strip():
+            action = "do_not_write"
+            reason = "no-exact-topic"
 
-        return {"action": action, "reason": reason, "data": data}
+        return {
+            "action": action,
+            "reason": reason,
+            "data": data,
+            "snapshot_sha256": hashlib.sha256(raw).hexdigest(),
+        }
 
-    def _build_emotions_block(self) -> str:
+    def _build_emotions_block(self, verdict: dict | None = None, *, air_contract: bool = False) -> str:
         # suppress_trigger() already runs the side-effectful emotions preflight.
         # Reusing that verdict prevents a second completion/feedback pass for
         # the same thought before the webhook is even built.
-        verdict = getattr(self, "_cached_emotions_verdict", None)
-        if verdict is not None:
-            self._cached_emotions_verdict = None
-        else:
-            verdict = self._emotions_preflight()
+        if verdict is None:
+            verdict = getattr(self, "_cached_emotions_verdict", None)
+            if verdict is not None:
+                self._cached_emotions_verdict = None
+            else:
+                verdict = self._emotions_preflight()
         data = verdict["data"]
-        if not data:
+        if not data and not air_contract:
             return ""
 
+        mode = verdict["action"]
+        if air_contract and mode == "propose_topic_refresh":
+            mode = "do_not_write"
         lines = [
             "Diary contract:",
             "- Pulse/computer owns preflight, rotation, cooldown, file naming, and completion bookkeeping",
             "- Sayr owns only the living text and should not reason aloud about the protocol",
-            f"- Mode: {verdict['action']}",
+            f"- Mode: {mode}",
             f"- Reason: {verdict['reason']}",
         ]
+        if air_contract and verdict.get("snapshot_sha256"):
+            lines.append(f"- Snapshot SHA-256: {verdict['snapshot_sha256']}")
 
         mood = data.get("mood")
         intensity = data.get("intensity")

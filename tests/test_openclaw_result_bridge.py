@@ -20,7 +20,11 @@ async def test_openclaw_turn_result_saves_emotions_reply(monkeypatch, tmp_path):
     from pulse.src.core.health import HealthServer
 
     daemon = SimpleNamespace(
-        config=SimpleNamespace(openclaw=SimpleNamespace(webhook_token="secret")),
+        config=SimpleNamespace(
+            workspace=SimpleNamespace(root=str(tmp_path)),
+            state=SimpleNamespace(dir=str(tmp_path / "state")),
+            openclaw=SimpleNamespace(webhook_token="secret"),
+        ),
         start_time=0,
         mutator=SimpleNamespace(get_state=lambda: {}),
     )
