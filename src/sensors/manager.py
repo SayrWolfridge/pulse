@@ -282,12 +282,14 @@ class ConversationSensor(BaseSensor):
     """
 
     name = "conversation"
-    LISA_STATE_WRITER = Path("/home/lisa/.openclaw/workspace/scripts/update-lisa-state.mjs")
-    LISA_STATE_PATH = Path("/home/lisa/.openclaw/workspace/pulse/self/lisa-state.json")
     LISA_STATE_DECAY_INTERVAL_SECONDS = 30 * 60
 
     def __init__(self, config: PulseConfig):
         self.config = config
+        workspace = Path(config.workspace.root).expanduser()
+        owner = Path.home().name
+        self.LISA_STATE_WRITER = workspace / "scripts" / f"update-{owner}-state.mjs"
+        self.LISA_STATE_PATH = workspace / "pulse" / "self" / f"{owner}-state.json"
         self._last_human_activity: float = 0.0
         self._last_lisa_state_signal_written: float = 0.0
         self._last_lisa_state_decay: float = 0.0
@@ -431,7 +433,7 @@ class ConversationSensor(BaseSensor):
             )
             return True
         except Exception as exc:
-            logger.debug("lisa-state writer skipped/failed: %s", exc)
+            logger.debug("User state writer skipped/failed: %s", exc)
             return False
 
     def _maybe_update_lisa_state_awake(self, lisa_activity: Optional[float]) -> None:

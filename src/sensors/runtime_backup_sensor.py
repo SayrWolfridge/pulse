@@ -34,9 +34,9 @@ class RuntimeBackupSensor(BaseSensor):
     def __init__(
         self,
         config: PulseConfig,
-        runtime: str = "/home/lisa/src/openclaw-current",
-        provenance: str = "/home/lisa/.openclaw/workspace/automation/ops/openclaw-runtime-provenance.json",
-        backup: str = "/home/lisa/.openclaw/workspace/state/repo-audit/runtime-private-backup-latest.json",
+        runtime: str = f"{Path.home()}/src/openclaw-current",
+        provenance: str = f"{Path.home()}/.openclaw/workspace/automation/ops/openclaw-runtime-provenance.json",
+        backup: str = f"{Path.home()}/.openclaw/workspace/state/repo-audit/runtime-private-backup-latest.json",
         pressure_spike: float = 2.0,
     ) -> None:
         self._runtime_link = Path(runtime)

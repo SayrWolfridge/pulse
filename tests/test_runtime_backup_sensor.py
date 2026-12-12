@@ -13,7 +13,7 @@ from pulse.src.sensors.runtime_backup_sensor import RuntimeBackupSensor
 
 # ── fixtures ────────────────────────────────────────────────────────────
 
-REPO_PATH = "/home/lisa/src/openclaw-fake-runtime"
+REPO_PATH = "/fixture/pulse-home/src/openclaw-fake-runtime"
 LIVE_HEAD = "aaa111aaa111aaa111aaa111aaa111aaa111aaa1"
 LIVE_TREE = "bbb222bbb222bbb222bbb222bbb222bbb222bbb2"
 BACKUP_HEAD = "ccc333ccc333ccc333ccc333ccc333ccc333ccc3"
@@ -57,7 +57,7 @@ def _make_sensor(tmp: Path, provenance_data: dict | None, backup_data: dict | No
 
     sensor = RuntimeBackupSensor(
         config=None,
-        runtime="/home/lisa/src/openclaw-current",
+        runtime="/fixture/pulse-home/src/openclaw-current",
         provenance=str(prov_path),
         backup=str(backup_path),
         pressure_spike=0.2,

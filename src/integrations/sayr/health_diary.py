@@ -67,8 +67,8 @@ from pulse.src.integrations.default import DefaultIntegration as _DefaultIntegra
 class SayrHealthDiaryIntegration(_DefaultIntegration):
     name = "sayr-health-diary"
 
-    CHECK_SCRIPT = Path("/home/lisa/.openclaw/workspace/skills/health-diary/scripts/check-daily-note.sh")
-    HEALTH_MESSAGE_STATE = Path("/home/lisa/.openclaw/workspace/pulse/self/health-message-state.json")
+    CHECK_SCRIPT = (Path.home() / ".openclaw/workspace/skills/health-diary/scripts/check-daily-note.sh")
+    HEALTH_MESSAGE_STATE = (Path.home() / ".openclaw/workspace/pulse/self/health-message-state.json")
     HEALTH_REMINDER_COOLDOWN_SECONDS = 2 * 60 * 60
     FOOD_REMINDER_COOLDOWN_SECONDS = HEALTH_REMINDER_COOLDOWN_SECONDS
     HEALTH_DRIVE_KINDS = {
@@ -77,18 +77,18 @@ class SayrHealthDiaryIntegration(_DefaultIntegration):
         "health_vitamins": "night_vitamins",
         "health_snapshot": "evening_snapshot",
     }
-    EMOTIONAL_LANDSCAPE = Path("/home/lisa/.openclaw/workspace/pulse/self/emotional-landscape.json")
-    GOALS_SNAPSHOT = Path("/home/lisa/.openclaw/workspace/pulse/self/goals-snapshot.json")
-    HYPOTHESES = Path("/home/lisa/.openclaw/workspace/pulse/self/hypotheses.json")
-    CURIOSITY = Path("/home/lisa/.openclaw/workspace/pulse/self/curiosity.json")
-    CURIOSITY_NO_ACTION_TRACE = Path("/home/lisa/.openclaw/workspace/pulse/self/empty-curiosity-trace.jsonl")
-    SAYR_THOUGHTS_PROTOCOL = Path("/home/lisa/.openclaw/workspace/pulse/sayr-thoughts-consolidation-protocol.md")
-    SAYR_THOUGHTS_INDEX = Path("/home/lisa/.openclaw/workspace/semantic-garden/sayr-thoughts/blog/INDEX.md")
-    SAYR_THOUGHTS_PROCESS = Path("/home/lisa/.openclaw/workspace/semantic-garden/sayr-thoughts/blog/PROCESS.md")
-    UNFINISHED_NO_ACTION_TRACE = Path("/home/lisa/.openclaw/workspace/pulse/self/empty-unfinished-trace.jsonl")
-    TAIL_TRIAGE_PROTOCOL = Path("/home/lisa/.openclaw/workspace/pulse/tail-triage-protocol.md")
-    AUTONOMOUS_TASKS = Path("/home/lisa/.openclaw/workspace/tasks/autonomous-tasks.md")
-    OBSERVATIONS = Path("/home/lisa/.openclaw/workspace/tasks/observations.md")
+    EMOTIONAL_LANDSCAPE = (Path.home() / ".openclaw/workspace/pulse/self/emotional-landscape.json")
+    GOALS_SNAPSHOT = (Path.home() / ".openclaw/workspace/pulse/self/goals-snapshot.json")
+    HYPOTHESES = (Path.home() / ".openclaw/workspace/pulse/self/hypotheses.json")
+    CURIOSITY = (Path.home() / ".openclaw/workspace/pulse/self/curiosity.json")
+    CURIOSITY_NO_ACTION_TRACE = (Path.home() / ".openclaw/workspace/pulse/self/empty-curiosity-trace.jsonl")
+    SAYR_THOUGHTS_PROTOCOL = (Path.home() / ".openclaw/workspace/pulse/sayr-thoughts-consolidation-protocol.md")
+    SAYR_THOUGHTS_INDEX = (Path.home() / ".openclaw/workspace/semantic-garden/sayr-thoughts/blog/INDEX.md")
+    SAYR_THOUGHTS_PROCESS = (Path.home() / ".openclaw/workspace/semantic-garden/sayr-thoughts/blog/PROCESS.md")
+    UNFINISHED_NO_ACTION_TRACE = (Path.home() / ".openclaw/workspace/pulse/self/empty-unfinished-trace.jsonl")
+    TAIL_TRIAGE_PROTOCOL = (Path.home() / ".openclaw/workspace/pulse/tail-triage-protocol.md")
+    AUTONOMOUS_TASKS = (Path.home() / ".openclaw/workspace/tasks/autonomous-tasks.md")
+    OBSERVATIONS = (Path.home() / ".openclaw/workspace/tasks/observations.md")
 
     @classmethod
     def _health_kind_for_drive(cls, drive_name: str) -> str | None:
@@ -983,7 +983,7 @@ class SayrHealthDiaryIntegration(_DefaultIntegration):
             "- distinction: curiosity is a living question before obligation; it is not unfinished work, and it may crystallize into a bounded hypothesis",
             f"- mode: {mode}",
             "- allowed_next_step: one bounded reflection in three beats: `Что заметил` / `Что понял` / `Что проверить дальше`",
-            "- completion_bookkeeping: after the bounded reflection, call `/home/lisa/.openclaw/workspace/automation/ops/openclaw-safe-run -- node scripts/complete-curiosity-question.mjs --id " + question_id + " --status resolved` from workdir `/home/lisa/.openclaw/workspace`",
+            f"- completion_bookkeeping: after the bounded reflection, call `{Path.home()}/.openclaw/workspace/automation/ops/openclaw-safe-run -- node scripts/complete-curiosity-question.mjs --id " + question_id + f" --status resolved` from workdir `{Path.home()}/.openclaw/workspace`",
             "- allowed_hypothesis_creation: you may create or propose one bounded hypothesis candidate when the question has a testable shape; leave `outcome` unset",
             "- allowed_task_promotion: you may propose `promote_to_task_candidate`, but only as a proposal for Lisa",
             "- forbidden_without_lisa: no broad search, no code changes, no new task creation, no hypothesis outcome/closure, no config changes, no daemon/runtime restart",

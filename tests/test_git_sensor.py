@@ -827,7 +827,7 @@ class TestDriveEngineIntegration:
             "git": {
                 "repos": [
                     {
-                        "path": "/home/lisa/addons/pulse",
+                        "path": "/fixture/pulse-home/addons/pulse",
                         "name": "pulse",
                         "drives": ["pulse_git"],
                         "pressure_dirty": False,
@@ -843,7 +843,7 @@ class TestDriveEngineIntegration:
 
         git_context = engine.drives["pulse_git"].source_data["git"]
         assert git_context["repo_name"] == "pulse"
-        assert git_context["repo_path"] == "/home/lisa/addons/pulse"
+        assert git_context["repo_path"] == "/fixture/pulse-home/addons/pulse"
         assert git_context["reasons"] == ["stale_push"]
         assert git_context["commits_ahead"] == 16
         assert "Use this repo_path" in engine.drives["pulse_git"].source_data["message"]
@@ -858,7 +858,7 @@ class TestDriveEngineIntegration:
             "git": {
                 "repos": [
                     {
-                        "path": "/home/lisa/addons/pulse",
+                        "path": "/fixture/pulse-home/addons/pulse",
                         "name": "pulse",
                         "drives": ["pulse_git"],
                         "pressure_dirty": False,

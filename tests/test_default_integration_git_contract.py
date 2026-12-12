@@ -8,7 +8,7 @@ def test_default_trigger_message_includes_git_repo_contract():
     drive = Drive(name="pulse_git", category="pulse_git", pressure=2.0, weight=1.0)
     drive.source_data["git"] = {
         "repo_name": "pulse",
-        "repo_path": "/home/lisa/addons/pulse",
+        "repo_path": "/fixture/pulse-home/addons/pulse",
         "reasons": ["stale_push"],
         "pressure_dirty": False,
         "stale_push": True,
@@ -26,7 +26,7 @@ def test_default_trigger_message_includes_git_repo_contract():
     )
 
     assert "Git repo contract:" in msg
-    assert "- repo_path: /home/lisa/addons/pulse" in msg
+    assert "- repo_path: /fixture/pulse-home/addons/pulse" in msg
     assert "- drive: pulse_git" in msg
     assert "- reason: stale_push" in msg
     assert "Use repo_path for git checks" in msg

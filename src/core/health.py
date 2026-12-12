@@ -30,7 +30,7 @@ logger = logging.getLogger("pulse.health")
 
 DEFAULT_PORT = 9720
 GROWTH_MATERIAL_PATH = Path(
-    "/home/lisa/.openclaw/workspace/pulse/self/growth-material.json"
+    f"{Path.home()}/.openclaw/workspace/pulse/self/growth-material.json"
 )
 
 

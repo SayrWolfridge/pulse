@@ -106,7 +106,7 @@ class DriveEngine:
     HEALTH_FOOD_CONTEXT_FILE = "pulse/self/health-food-context.json"
     HEALTH_FOOD_HOLD_DECAY_FRACTION = 0.4
     EVENING_CULTURE_TRIGGER_SUCCESS_DECAY_FRACTION = 0.35
-    GROWTH_MATERIAL_PATH = Path("/home/lisa/.openclaw/workspace/pulse/self/growth-material.json")
+    GROWTH_MATERIAL_PATH = (Path.home() / ".openclaw/workspace/pulse/self/growth-material.json")
     GROWTH_MATERIAL_PROMPT_PRESSURE = 0.8
 
     @staticmethod
