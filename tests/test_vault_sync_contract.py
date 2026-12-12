@@ -267,8 +267,10 @@ class VaultSyncContract(unittest.TestCase):
             self.assertIn("git fetch", message)
             self.assertIn("2023-11-14T22:13:20+00:00", message)
             self.assertIn("Git/transport-процессы", message)
-            self.assertIn("HEARTBEAT_OK не закрывает аварию", message)
-            self.assertIn("явного решения Лисы", message)
+            self.assertIn("Закрывай аварию только после подтверждённого восстановления", message)
+            self.assertNotIn("HEARTBEAT_OK", message)
+            self.assertNotIn("NO_REPLY", message)
+            self.assertIn("явного решения владелицы проекта", message)
             self.assertEqual(marker.read_text(), content)
             self.assertEqual(alert["id"], repeated["id"])
 
@@ -284,7 +286,9 @@ class VaultSyncContract(unittest.TestCase):
         self.assertIn("inspect_halt_reason_and_failure_time", message)
         self.assertIn("authorization_is_limited_to_its_explicitly_verified_scope_and_destination", message)
         self.assertIn("does_not_override_protective_halts_or_uncertainty_or_grant_blanket_git_mutation_authority", message)
-        self.assertIn("HEARTBEAT_OK_is_not_incident_resolution", message)
+        self.assertIn("keep_unresolved_incident_open", message)
+        self.assertNotIn("HEARTBEAT_OK", message)
+        self.assertNotIn("NO_REPLY", message)
         self.assertIn("public_destination_preflight", message)
         self.assertIn("if_sensitive_content_is_found_stop_and_ask_whether_to_redact_or_exclude_it_without_echoing_sensitive_values", message)
 

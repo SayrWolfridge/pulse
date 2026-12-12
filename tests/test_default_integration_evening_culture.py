@@ -33,7 +33,8 @@ def test_evening_culture_prompt_is_short_visible_and_non_technical():
 
     assert "Тема: Иисус Навин и Иисус Христос" in message
     assert "Ход: первое приглашение" in message
-    assert "никогда не отвечай NO_REPLY" in message
+    assert "Дай содержательный ответ" in message
+    assert "NO_REPLY" not in message and "HEARTBEAT_OK" not in message
     assert "Trigger reason" not in message
     assert "pressure" not in message
     assert "Drive-specific protocol" not in message

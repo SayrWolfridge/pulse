@@ -104,7 +104,7 @@ class GitMaintenanceResult:
             lines.append(
                 "- incident_action_by_sayr: mandatory_read_only_diagnosis_of_processes_connectivity_and_interrupted_operation_result; "
                 "inspect_halt_reason_and_failure_time; authorization_is_limited_to_its_explicitly_verified_scope_and_destination_and_does_not_override_protective_halts_or_uncertainty_or_grant_blanket_git_mutation_authority; "
-                "HEARTBEAT_OK_is_not_incident_resolution; close_only_on_verified_recovery_or_explicit_lisa_decision"
+                "keep_unresolved_incident_open; close_only_on_verified_recovery_or_explicit_owner_decision"
             )
         if self.committed_files:
             lines.append("- committed_files:")

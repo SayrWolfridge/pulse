@@ -1124,7 +1124,8 @@ def test_growth_message_contains_one_question_and_terminal_callback_marker():
     assert "GROWTH CONVERSATION" in message
     assert "item: growth:g1" in message
     assert "one_question_for_lisa" in message
-    assert "never answer NO_REPLY" in message
+    assert "Show the complete reply to the user." in message
+    assert "NO_REPLY" not in message and "HEARTBEAT_OK" not in message
     assert "PULSE_CONVERSATION_CALLBACK_KIND=pulse.conversation.growth:g1" in message
     assert "Drive-specific protocol:" not in message
 
